@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
 jobs:
   ci:
-    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.0.5
+    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.5.1
     permissions:
       contents: write
       pull-requests: write
@@ -49,14 +49,14 @@ jobs:
   release:
     needs: ci
     if: ${{ github.event_name == 'push' }}
-    uses: Taure/erlang-ci/.github/workflows/release.yml@v2.3.2
+    uses: Taure/erlang-ci/.github/workflows/release.yml@v2.5.1
     permissions:
       contents: write
 
   hex-publish:
     needs: release
     if: needs.release.outputs.released == 'true'
-    uses: Taure/erlang-ci/.github/workflows/hex-publish.yml@v2.3.2
+    uses: Taure/erlang-ci/.github/workflows/hex-publish.yml@v2.5.1
     permissions:
       contents: read
       id-token: write
