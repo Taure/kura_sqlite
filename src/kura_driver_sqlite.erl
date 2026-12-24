@@ -225,6 +225,7 @@ the workload. esqlite sets 2 seconds by default.
 %% kura_driver callbacks
 %%----------------------------------------------------------------------
 
+-doc false.
 -spec query(module(), atom(), iodata(), [term()], map()) -> dynamic().
 query(PoolMod, Pool, SQL, Params, _Opts) ->
     SQLBin = iolist_to_binary(SQL),
@@ -265,6 +266,7 @@ query_on(Conn, SQL, Params, Opts) ->
             run(Conn, SQLBin, Words, Params)
     end.
 
+-doc false.
 -spec transaction(module(), atom(), fun(() -> term()), map()) -> term().
 transaction(PoolMod, Pool, Fun, _Opts) ->
     case tx_conn(Pool) of
