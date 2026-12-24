@@ -206,10 +206,12 @@ connections nobody holds.
     ~"encoding"
 ]).
 
+-doc "A checked-out connection's lease: its reference, the borrower's monitor, and whether the borrower ran anything but DML or handed the lease on.".
 -type lease() :: #{
     lease := reference(), monitor := reference(), dirty := boolean(), given_away := boolean()
 }.
 
+-doc "A checkout queued until a connection is free.".
 -type waiter() :: #{
     lease := reference(),
     from := gen_server:from(),
@@ -217,10 +219,12 @@ connections nobody holds.
     timer := reference() | infinity
 }.
 
+-doc "When a queued checkout stops waiting: a monotonic time in milliseconds, `infinity`, or `now` to not wait.".
 -type deadline() :: integer() | infinity | now.
 
 -type outcome() :: kept | {kept, [term()]} | dropped | not_utf8.
 
+-doc "The settings a fresh connection has, which a returned connection is checked against.".
 -type baseline() :: #{settings := [term()], db_path := binary() | string()}.
 
 -type state() :: #{
@@ -250,12 +254,14 @@ connections nobody holds.
 %% kura_pool callbacks
 %%----------------------------------------------------------------------
 
+-doc false.
 -spec start_pool(kura_pool:name(), kura_pool:opts()) -> {ok, pid()} | {error, term()}.
 start_pool(Name, Opts) ->
     DbPath = maps:get(database, Opts, ~":memory:"),
     Size = maps:get(pool_size, Opts, 1),
     kura_pool_sqlite_sup:start(Name, DbPath, Size).
 
+-doc false.
 -spec stop_pool(kura_pool:name()) -> ok.
 stop_pool(Name) ->
     case call(Name, supervisor) of
@@ -263,6 +269,7 @@ stop_pool(Name) ->
         {exit, _} -> ok
     end.
 
+-doc false.
 -spec checkout(kura_pool:name(), kura_pool:checkout_opts()) ->
     {ok, kura_pool:conn(), kura_pool:token()} | {error, term()}.
 checkout(Name, Opts) ->
@@ -278,6 +285,7 @@ checkout(Name, Opts) ->
             Reply
     end.
 
+-doc false.
 -spec checkin(kura_pool:name(), kura_pool:token()) -> ok.
 checkin(Name, {Name, Conn, Lease}) ->
     _ = call(Name, {checkin, Conn, Lease}),
@@ -351,6 +359,7 @@ dirty(Name, Conn) ->
 start_link(Name, DbPath, Size, Supervisor) ->
     gen_server:start_link({local, Name}, ?MODULE, {Name, DbPath, Size, Supervisor}, []).
 
+-doc false.
 -spec init({atom(), binary() | string(), non_neg_integer(), pid()}) ->
     {ok, state()} | {stop, term()}.
 init({Name, DbPath, Size, Supervisor}) ->
@@ -376,6 +385,7 @@ init({Name, DbPath, Size, Supervisor}) ->
             {stop, Reason}
     end.
 
+-doc false.
 -spec handle_call(request(), gen_server:from(), state()) ->
     {reply, term(), state()} | {noreply, state()}.
 handle_call({checkout, Borrower, Lease, Deadline}, From, State0) ->
@@ -422,6 +432,7 @@ handle_call(supervisor, _From, State = #{supervisor := Supervisor}) ->
 handle_call(_Request, _From, State) ->
     {reply, {error, unknown_request}, State}.
 
+-doc false.
 -spec handle_cast(term(), state()) -> {noreply, state()}.
 handle_cast({abandon, Lease}, State = #{out := Out}) when is_reference(Lease) ->
     case [{Conn, Held} || Conn := Held = #{lease := L} <- Out, L =:= Lease] of
@@ -431,6 +442,7 @@ handle_cast({abandon, Lease}, State = #{out := Out}) when is_reference(Lease) ->
 handle_cast(_Request, State) ->
     {noreply, State}.
 
+-doc false.
 -spec handle_info(term(), state()) -> {noreply, state()}.
 handle_info({reset, Helper, Outcome}, State = #{resetting := Resetting}) when
     is_map_key(Helper, Resetting)
@@ -472,12 +484,14 @@ handle_info({waited, Lease}, State) when is_reference(Lease) ->
 handle_info(_Info, State) ->
     {noreply, State}.
 
+-doc false.
 -spec terminate(term(), state()) -> ok.
 terminate(_Reason, #{available := Available}) ->
     close_each(Available).
 
 %% A crash report would otherwise list every lease, and a lease is what a
 %% checkin needs.
+-doc false.
 -spec format_status(gen_server:format_status()) -> gen_server:format_status().
 format_status(Status) ->
     request_name(lease_counts(Status)).

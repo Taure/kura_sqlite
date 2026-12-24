@@ -239,23 +239,27 @@ reach SQLite.
 %% kura_dialect callbacks
 %%----------------------------------------------------------------------
 
+-doc false.
 -spec to_sql(#kura_query{}) -> {iodata(), [term()]}.
 to_sql(Query) ->
     ok = refuse_unsupported(Query),
     {SQL, Params} = kura_dialect_pg:to_sql(blob_query(Query)),
     {swap_placeholders(SQL), Params}.
 
+-doc false.
 -spec to_sql_from(#kura_query{}, pos_integer()) -> {iodata(), [term()], pos_integer()}.
 to_sql_from(Query, StartCounter) ->
     ok = refuse_unsupported(Query),
     {SQL, Params, NextCounter} = kura_dialect_pg:to_sql_from(blob_query(Query), StartCounter),
     {swap_placeholders(SQL), Params, NextCounter}.
 
+-doc false.
 -spec insert(atom() | module(), [atom()], map()) -> {iodata(), [term()]}.
 insert(SchemaOrTable, Fields, Data) ->
     {SQL, Params} = kura_dialect_pg:insert(SchemaOrTable, Fields, blob_values(SchemaOrTable, Data)),
     {swap_placeholders(SQL), Params}.
 
+-doc false.
 -spec insert(atom() | module(), [atom()], map(), map()) -> {iodata(), [term()]}.
 insert(SchemaOrTable, Fields, Data, Opts) ->
     {SQL, Params} = kura_dialect_pg:insert(
@@ -263,6 +267,7 @@ insert(SchemaOrTable, Fields, Data, Opts) ->
     ),
     {swap_placeholders(SQL), Params}.
 
+-doc false.
 -spec update(atom() | module(), [atom()], map(), [{atom(), term()}]) -> {iodata(), [term()]}.
 update(SchemaOrTable, Fields, Changes, KeyClauses) ->
     {SQL, Params} = kura_dialect_pg:update(
@@ -273,23 +278,27 @@ update(SchemaOrTable, Fields, Changes, KeyClauses) ->
     ),
     {swap_placeholders(SQL), Params}.
 
+-doc false.
 -spec delete(atom() | module(), [{atom(), term()}]) -> {iodata(), [term()]}.
 delete(SchemaOrTable, KeyClauses) ->
     {SQL, Params} = kura_dialect_pg:delete(SchemaOrTable, blob_keys(SchemaOrTable, KeyClauses)),
     {swap_placeholders(SQL), Params}.
 
+-doc false.
 -spec update_all(#kura_query{}, map()) -> {iodata(), [term()]}.
 update_all(#kura_query{from = From} = Query, SetMap) ->
     ok = refuse_unsupported(Query),
     {SQL, Params} = kura_dialect_pg:update_all(blob_query(Query), blob_values(From, SetMap)),
     {swap_placeholders(SQL), Params}.
 
+-doc false.
 -spec delete_all(#kura_query{}) -> {iodata(), [term()]}.
 delete_all(Query) ->
     ok = refuse_unsupported(Query),
     {SQL, Params} = kura_dialect_pg:delete_all(blob_query(Query)),
     {swap_placeholders(SQL), Params}.
 
+-doc false.
 -spec insert_all(atom() | module(), [atom()], [map()]) -> {iodata(), [term()]}.
 insert_all(SchemaOrTable, Fields, Rows) ->
     ok = check_parameter_count(length(Rows) * length(Fields)),
@@ -298,6 +307,7 @@ insert_all(SchemaOrTable, Fields, Rows) ->
     ),
     {swap_placeholders(SQL), Params}.
 
+-doc false.
 -spec insert_all(atom() | module(), [atom()], [map()], map()) -> {iodata(), [term()]}.
 insert_all(SchemaOrTable, Fields, Rows, Opts) ->
     ok = check_parameter_count(length(Rows) * length(Fields)),
@@ -441,6 +451,23 @@ dated(_Types, _Field, Value) ->
 %% DDL: column type + default value emit
 %%----------------------------------------------------------------------
 
+-doc """
+The SQLite column type `kura_migrator` declares for a kura type.
+
+A byte column carries a marker that `blob_checks/1` replaces with its
+CHECK. A type with no SQLite storage, an array among them, raises
+`{kura_sqlite, {unsupported_type, Type}}`, and an encrypted type kura
+reports `unsupported` raises `{kura_crypto, unsupported_encrypted_type}`.
+
+```erlang
+1> kura_dialect_sqlite:column_type(string).
+<<"TEXT">>
+2> kura_dialect_sqlite:column_type(boolean).
+<<"INTEGER">>
+3> kura_dialect_sqlite:column_type(binary).
+<<"BLOB /* kura_sqlite: blob */">>
+```
+""".
 -spec column_type(kura_types:kura_type()) -> binary().
 column_type(Type) ->
     case storage_type(Type) of
@@ -500,7 +527,19 @@ storage_type(Type) ->
         none -> erlang:error({kura_sqlite, {unsupported_type, Type}})
     end.
 
-%% A default is whatever the schema declares.
+-doc """
+A column default as an SQL literal. A boolean is `1` or `0`, and a map or
+list is its JSON text.
+
+```erlang
+1> kura_dialect_sqlite:format_default(true).
+<<"1">>
+2> kura_dialect_sqlite:format_default(~"it's").
+<<"'it''s'">>
+3> kura_dialect_sqlite:format_default(#{a => 1}).
+<<"'{\"a\":1}'">>
+```
+""".
 -spec format_default(dynamic()) -> binary().
 format_default(Val) when is_integer(Val) -> integer_to_binary(Val);
 format_default(Val) when is_float(Val) -> float_to_binary(Val);

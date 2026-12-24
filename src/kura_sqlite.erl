@@ -7,6 +7,7 @@ Checks for a database used through `kura_sqlite`.
 
 -export_type([blob_column_finding/0]).
 
+-doc "A byte column `check_blob_columns/2` found holding TEXT, or could not check.".
 -type blob_column_finding() ::
     {text_in_blob_column, Table :: binary(), Field :: atom()}
     | {check_failed, Table :: binary(), Field :: atom(), Reason :: term()}.

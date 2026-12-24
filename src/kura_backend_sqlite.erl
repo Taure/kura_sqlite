@@ -29,12 +29,36 @@ Consumers that need to query capabilities directly can call
     capability_model/0
 ]).
 
+-doc """
+The pool module kura starts for the repo.
+
+```erlang
+1> kura_backend_sqlite:pool_module().
+kura_pool_sqlite
+```
+""".
 -spec pool_module() -> module().
 pool_module() -> kura_pool_sqlite.
 
+-doc """
+The driver module kura runs the repo's statements through.
+
+```erlang
+1> kura_backend_sqlite:driver_module().
+kura_driver_sqlite
+```
+""".
 -spec driver_module() -> module().
 driver_module() -> kura_driver_sqlite.
 
+-doc """
+The dialect module kura compiles the repo's queries with.
+
+```erlang
+1> kura_backend_sqlite:dialect().
+kura_dialect_sqlite
+```
+""".
 -spec dialect() -> module().
 dialect() -> kura_dialect_sqlite.
 
