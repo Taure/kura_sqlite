@@ -286,7 +286,7 @@ boolean_text_repair() ->
         ?REPO, ~"INSERT INTO flags (id, active) VALUES (3, 'true'), (4, 'false')", []
     ),
     ?assertEqual([1], flag_ids({active, true})),
-    {ok, _} = kura_repo_worker:query(?REPO, readme_boolean_repair(~"flags", ~"active"), []),
+    {ok, _} = kura_repo_worker:query(?REPO, guide_boolean_repair(~"flags", ~"active"), []),
     ?assertMatch(
         {ok, [
             #{id := 1, active := 1, t := ~"integer"},
@@ -301,9 +301,11 @@ boolean_text_repair() ->
     ?assertEqual([1, 3], flag_ids({active, true})),
     ?assertEqual([2, 4], flag_ids({active, false})).
 
-readme_boolean_repair(Table, Column) ->
-    {ok, Readme} = file:read_file(filename:join([filename:dirname(?FILE), "..", "README.md"])),
-    [_, Upgrade] = binary:split(Readme, ~"## Upgrading from 1.2"),
+guide_boolean_repair(Table, Column) ->
+    {ok, Guide} = file:read_file(
+        filename:join([filename:dirname(?FILE), "..", "guides", "upgrading.md"])
+    ),
+    [_, Upgrade] = binary:split(Guide, ~"## From 1.2"),
     [_, AfterFence] = binary:split(Upgrade, ~"```sql\n"),
     [Block, _] = binary:split(AfterFence, ~"```"),
     {Start, _} = binary:match(Block, ~"UPDATE \"posts\""),
