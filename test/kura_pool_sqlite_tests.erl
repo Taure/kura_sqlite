@@ -563,6 +563,61 @@ checkin_after_give_away_returns_the_connection_test() ->
         kura_pool_sqlite:stop_pool(Name)
     end.
 
+stats_counts_idle_out_and_waiting_test() ->
+    Name = pool_for_stats,
+    {ok, _} = kura_pool_sqlite:start_pool(Name, #{database => ~":memory:", pool_size => 2}),
+    try
+        ?assertMatch(
+            {ok, #{size := 2, idle := 2, in_use := 0, waiting := 0}},
+            kura_pool_sqlite:stats(Name)
+        ),
+        {ok, _, _} = kura_pool_sqlite:checkout(Name, #{}),
+        {ok, _, _} = kura_pool_sqlite:checkout(Name, #{}),
+        ?assertMatch(
+            {ok, #{size := 2, idle := 0, in_use := 2, waiting := 0}},
+            kura_pool_sqlite:stats(Name)
+        ),
+        Waiter = waiter(Name, #{}),
+        ok = await_waiting(Name, 1),
+        ?assertMatch({ok, #{in_use := 2, waiting := 1}}, kura_pool_sqlite:stats(Name)),
+        ok = kill(Waiter)
+    after
+        kura_pool_sqlite:stop_pool(Name)
+    end.
+
+stats_without_a_pool_test() ->
+    ?assertEqual({error, no_pool}, kura_pool_sqlite:stats(pool_for_absent_stats)).
+
+stats_of_a_silent_pool_times_out_test_() ->
+    {timeout, 15, fun() ->
+        ?assertEqual(
+            {error, timeout},
+            stats_from(fun() ->
+                receive
+                    stop -> ok
+                end
+            end)
+        )
+    end}.
+
+stats_of_a_pool_shutting_down_test() ->
+    Body = fun() ->
+        receive
+            {'$gen_call', _From, stats} -> exit(shutdown)
+        end
+    end,
+    ?assertEqual({error, no_pool}, stats_from(Body)).
+
+stats_from(Body) ->
+    Name = pool_for_stats_stand_in,
+    Pid = spawn(Body),
+    true = register(Name, Pid),
+    try
+        kura_pool_sqlite:stats(Name)
+    after
+        exit(Pid, kill)
+    end.
+
 status_does_not_list_leases_test() ->
     Name = pool_for_status,
     {ok, _} = kura_pool_sqlite:start_pool(Name, #{database => ~":memory:", pool_size => 1}),
