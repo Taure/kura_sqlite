@@ -173,6 +173,7 @@ connections nobody holds.
     checkout/2,
     checkin/2,
     give_away/3,
+    stats/1,
     capabilities/0,
     capability_model/0
 ]).
@@ -248,7 +249,8 @@ connections nobody holds.
     | {checkin, esqlite3:esqlite3(), reference()}
     | {give_away, esqlite3:esqlite3(), reference(), pid()}
     | {dirty, esqlite3:esqlite3()}
-    | supervisor.
+    | supervisor
+    | stats.
 
 %%----------------------------------------------------------------------
 %% kura_pool callbacks
@@ -267,6 +269,28 @@ stop_pool(Name) ->
     case call(Name, supervisor) of
         Supervisor when is_pid(Supervisor) -> kura_pool_sqlite_sup:stop(Supervisor);
         {exit, _} -> ok
+    end.
+
+-doc """
+The pool's size and how many connections are idle, checked out and waited
+for. A connection being reset after its checkin counts as neither idle nor
+in use. A pool that is not running, or stops while it is asked, returns
+`{error, no_pool}`, and one that does not answer within 5 seconds returns
+`{error, timeout}`.
+""".
+-spec stats(kura_pool:name()) ->
+    {ok, #{
+        size := non_neg_integer(),
+        idle := non_neg_integer(),
+        in_use := non_neg_integer(),
+        waiting := non_neg_integer()
+    }}
+    | {error, no_pool | timeout}.
+stats(Name) ->
+    case call(Name, stats) of
+        {exit, timeout} -> {error, timeout};
+        {exit, _} -> {error, no_pool};
+        #{} = Stats -> {ok, Stats}
     end.
 
 -doc false.
@@ -429,6 +453,15 @@ handle_call({dirty, Conn}, _From, State = #{out := Out}) ->
     end;
 handle_call(supervisor, _From, State = #{supervisor := Supervisor}) ->
     {reply, Supervisor, State};
+handle_call(stats, _From, State) ->
+    #{size := Size, available := Available, out := Out, waiting := Waiting} = State,
+    Stats = #{
+        size => Size,
+        idle => length(Available),
+        in_use => map_size(Out),
+        waiting => gb_trees:size(Waiting)
+    },
+    {reply, Stats, State};
 handle_call(_Request, _From, State) ->
     {reply, {error, unknown_request}, State}.
 
