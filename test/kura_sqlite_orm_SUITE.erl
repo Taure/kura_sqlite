@@ -1167,7 +1167,7 @@ constraint_errors_land_on_their_field(_Config) ->
             )
         ),
         ?assertEqual(
-            [{base, ~"FOREIGN KEY constraint failed"}],
+            [{base, ~"does not exist"}],
             Errors(Insert(#{org_id => 2, handle => ~"cy", author_id => AuthorId + 1}))
         ),
         ?assertEqual(
