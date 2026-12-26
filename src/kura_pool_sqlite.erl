@@ -278,14 +278,7 @@ in use. A pool that is not running, or stops while it is asked, returns
 `{error, no_pool}`, and one that does not answer within 5 seconds returns
 `{error, timeout}`.
 """.
--spec stats(kura_pool:name()) ->
-    {ok, #{
-        size := non_neg_integer(),
-        idle := non_neg_integer(),
-        in_use := non_neg_integer(),
-        waiting := non_neg_integer()
-    }}
-    | {error, no_pool | timeout}.
+-spec stats(kura_pool:name()) -> {ok, kura_pool:stats()} | {error, no_pool | timeout}.
 stats(Name) ->
     case call(Name, stats) of
         {exit, timeout} -> {error, timeout};
